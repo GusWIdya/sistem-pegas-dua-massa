@@ -369,3 +369,35 @@ header .lead { animation: apung-kecil 8s ease-in-out infinite alternate; }
 @media (max-width: 380px) {
   .eq .katex { font-size: .88em; }
 }
+
+
+/* =========================================================
+   Optimalisasi performa (terutama Chrome Android)
+   ========================================================= */
+
+/* Latar: cahaya lembut dari radial-gradient, tanpa filter blur raksasa yang berat dianimasikan */
+.bg i { filter: none; border-radius: 50%; opacity: .32; animation: hanyut 26s ease-in-out infinite alternate; }
+.bg i:nth-child(1) { background: radial-gradient(closest-side, var(--blob1), transparent); }
+.bg i:nth-child(2) { background: radial-gradient(closest-side, var(--blob2), transparent); animation-duration: 30s; }
+@media (prefers-color-scheme: dark) { .bg i { opacity: .4; } }
+
+/* Bagian paling bawah yang panjang: tidak dirender sebelum mendekati layar */
+main > section[aria-labelledby="h-langkah"] { content-visibility: auto; contain-intrinsic-size: auto 1400px; }
+
+/* HP dan layar sentuh: tanpa blur latar (backdrop-filter) dan tanpa animasi yang menggambar ulang terus */
+@media (pointer: coarse), (hover: none) {
+  :root { --glass: rgba(255, 255, 255, .92); --glass-btn: rgba(255, 255, 255, .9); }
+  main > section, button, .nav {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  main > section { background: var(--glass); animation: none; }
+  button { background: var(--glass-btn); }
+  .nav { background: color-mix(in srgb, var(--page) 94%, transparent); }
+  header .lead { animation: none; }
+  .bg i { animation-duration: 40s; }
+  .bg i:nth-child(2) { animation-duration: 48s; }
+}
+
+/* versi gelap untuk layar sentuh (tanpa @media bersarang agar didukung Chrome lama) */
+@media (prefers-color-scheme: dark) and (pointer: coarse) { :root { --glass: rgba(28, 28, 30, .94); --glass-btn: rgba(58, 58, 60, .9); } }
+@media (prefers-color-scheme: dark) and (hover: none)    { :root { --glass: rgba(28, 28, 30, .94); --glass-btn: rgba(58, 58, 60, .9); } }

@@ -128,9 +128,18 @@ function tampilkan(k1, k2, u10, v10, u20, v20, R) {
 }
 
 // ---------- Utilitas kanvas ----------
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// Warna dibaca sekali lalu disimpan (getComputedStyle di setiap frame sangat memberatkan HP)
+const cacheWarna = {};
+const css = (n) => cacheWarna[n] || (cacheWarna[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+let lebarTerakhir = 0;
+if (window.matchMedia) {
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    Object.keys(cacheWarna).forEach((k) => delete cacheWarna[k]);
+    if (cur) { gambar(cur); kotor = true; }
+  });
+}
 function siapkan(cv, H) {                    // ukuran kanvas mengikuti lebar tampilan, tajam di layar retina
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = cv.clientWidth || 600;
   const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -146,9 +155,10 @@ function gambar(R) {
   const Hg = Math.round(Math.max(220, Math.min(320, ($("grafik").clientWidth || 600) * 0.5)));
   const { ctx, W, H } = siapkan($("grafik"), Hg);
   const pad = W < 480 ? 34 : 44;
+  lebarTerakhir = W;
 
   const Tmax = 3 * 2 * Math.PI / R.w1;       // tiga periode mode paling lambat
-  const N = Math.min(8000, Math.max(600, Math.ceil(2 * Tmax * R.w2)));
+  const N = Math.min(2500, Math.max(400, Math.ceil(2 * Tmax * R.w2)));
   const d1 = new Array(N + 1), d2 = new Array(N + 1);
   let m = 1e-6;
   for (let i = 0; i <= N; i++) {
@@ -181,7 +191,8 @@ function gambar(R) {
 
 // ---------- Animasi model ----------
 let cur = null, t0 = performance.now(), tOff = 0, jalan = true;
-function ulangi() { tOff = 0; t0 = performance.now(); }
+let kotor = true, animTampak = true, lastDraw = 0;
+function ulangi() { tOff = 0; t0 = performance.now(); kotor = true; }
 
 function pegasGambar(ctx, x, y1, y2, k) {
   const n = 12, w = 16, len = y2 - y1;
@@ -197,15 +208,17 @@ function pegasGambar(ctx, x, y1, y2, k) {
   ctx.stroke();
 }
 
+function rr(ctx, x, y, w, h, r) {            // jalur persegi membulat
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+}
+
 function kotak(ctx, x, cy, label, warna) {
   const w = 70, h = 44, r = 14;
-  ctx.save();
-  ctx.shadowColor = "rgba(20,30,70,.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = "rgba(20,30,70,.2)";       // bayangan murah (tanpa shadowBlur yang berat di HP)
+  rr(ctx, x - w, cy - h / 2 + 5, w * 2, h, r); ctx.fill();
   ctx.fillStyle = warna;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x - w, cy - h / 2, w * 2, h, r); else ctx.rect(x - w, cy - h / 2, w * 2, h);
-  ctx.fill();
-  ctx.restore();
+  rr(ctx, x - w, cy - h / 2, w * 2, h, r); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = "#fff";
   ctx.font = "600 17px -apple-system, Helvetica, Arial, sans-serif";
@@ -215,7 +228,11 @@ function kotak(ctx, x, cy, label, warna) {
 
 function animasi(now) {
   requestAnimationFrame(animasi);
-  if (!cur) return;
+  if (!cur || !animTampak) return;           // belum siap, atau kanvas di luar layar
+  if (!jalan && !kotor) return;              // dijeda dan tidak ada perubahan: tidak perlu menggambar
+  if (now - lastDraw < 15) return;           // batasi sekitar 60 fps (layar 90 atau 120 Hz tidak perlu lebih)
+  lastDraw = now; kotor = false;
+
   const { ctx, W, H } = siapkan($("anim"), 400);
   const sempit = W < 560;                    // layar kecil: model di kanan, angka di kiri atas
   const real = jalan ? tOff + (now - t0) / 1000 : tOff;
@@ -224,24 +241,26 @@ function animasi(now) {
   const u1 = cur.u1(t), u2 = cur.u2(t);
   const x = W * (sempit ? 0.62 : 0.38), top = 24, b1 = 130, b2 = 280;
   const y1 = b1 + u1 * sc, y2 = b2 + u2 * sc;
+  const ink = css("--ink");
 
-  ctx.fillStyle = css("--ink");
+  ctx.fillStyle = ink;
   ctx.fillRect(x - 80, top - 4, 160, 3);
 
   ctx.setLineDash([4, 5]); ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
   [b1, b2].forEach((b) => { ctx.beginPath(); ctx.moveTo(x - 170, b); ctx.lineTo(x + 170, b); ctx.stroke(); });
   ctx.setLineDash([]);
 
-  pegasGambar(ctx, x, top, y1 - 22, +$("k1").value);
-  pegasGambar(ctx, x, y1 + 22, y2 - 22, +$("k2").value);
+  ctx.strokeStyle = ink; ctx.lineJoin = "round";
+  pegasGambar(ctx, x, top, y1 - 22, cur.k1);
+  pegasGambar(ctx, x, y1 + 22, y2 - 22, cur.k2);
   kotak(ctx, x, y1, "m₁ = 1", css("--accent"));
   kotak(ctx, x, y2, "m₂ = 1", css("--accent2"));
 
   ctx.fillStyle = css("--muted"); ctx.font = "500 16px -apple-system, Helvetica, Arial, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.fillText("k₁ = " + f(+$("k1").value), x + 34, (top + y1) / 2);
-  ctx.fillText("k₂ = " + f(+$("k2").value), x + 34, (y1 + y2) / 2);
+  ctx.fillText("k₁ = " + f(cur.k1), x + 34, (top + y1) / 2);
+  ctx.fillText("k₂ = " + f(cur.k2), x + 34, (y1 + y2) / 2);
 
-  ctx.fillStyle = css("--ink"); ctx.font = "500 15px -apple-system, Helvetica, Arial, sans-serif";
+  ctx.fillStyle = ink; ctx.font = "500 15px -apple-system, Helvetica, Arial, sans-serif";
   ctx.textAlign = sempit ? "left" : "right";
   const ax = sempit ? 14 : W - 12;
   ctx.fillText("u₁ = " + f(u1), ax, 34);
@@ -255,18 +274,28 @@ const keSlider = (k) => Math.min(100, Math.max(0, (Math.log10(k) - LO) / (HI - L
 const dariSlider = (s) => Number((10 ** (LO + s / 100 * (HI - LO))).toPrecision(3));
 
 // ---------- Kontrol ----------
+// hitung() hanya menjadwalkan pekerjaan: banyak input beruntun (menggeser slider) digabung jadi satu per frame
+let jadwal = 0, tTunda = 0;
 function hitung() {
   ["k1r", "k2r"].forEach((id) => $(id).style.setProperty("--p", $(id).value + "%"));   // isi track slider
+  if (!jadwal) jadwal = requestAnimationFrame(proses);
+}
+
+function proses() {
+  jadwal = 0;
   const v = (id) => parseFloat($(id).value);
   const [k1, k2, u10, v10, u20, v20] = ["k1", "k2", "u10", "v10", "u20", "v20"].map(v);
   if ([k1, k2, u10, v10, u20, v20].some(Number.isNaN)) { $("err").textContent = "Semua kolom harus berisi angka."; return; }
   if (k1 <= 0 || k2 <= 0) { $("err").textContent = "k₁ dan k₂ harus lebih besar dari 0."; return; }
   $("err").textContent = "";
   const R = selesaikan(k1, k2, u10, v10, u20, v20);
-  tampilkan(k1, k2, u10, v10, u20, v20, R);
+  R.k1 = k1; R.k2 = k2;
   gambar(R);                                 // juga mengisi R.amp
   cur = R;
   ulangi();
+  // Persamaan (KaTeX) paling berat: ditunda sampai input berhenti berubah
+  clearTimeout(tTunda);
+  tTunda = setTimeout(() => tampilkan(k1, k2, u10, v10, u20, v20, R), $("steps").firstChild ? 220 : 0);
 }
 
 ["k1", "k2"].forEach((n) => {
@@ -300,7 +329,7 @@ document.querySelectorAll("[data-ic]").forEach((b) =>
 
 $("pp").addEventListener("click", function () {
   if (jalan) tOff += (performance.now() - t0) / 1000; else t0 = performance.now();
-  jalan = !jalan;
+  jalan = !jalan; kotor = true;
   this.textContent = jalan ? "Jeda" : "Lanjut";
 });
 $("ulang").addEventListener("click", ulangi);
@@ -321,7 +350,7 @@ requestAnimationFrame(animasi);
 
 // ---------- Kilau kaca mengikuti pointer ----------
 document.addEventListener("pointermove", (e) => {
-  if (!e.target.closest) return;
+  if (e.pointerType !== "mouse" || !e.target.closest) return;
   ["button", "main > section, header"].forEach((sel) => {
     const el = e.target.closest(sel);
     if (!el) return;
@@ -347,9 +376,21 @@ document.addEventListener("pointermove", (e) => {
 })();
 
 
-// ---------- Gambar ulang saat ukuran layar berubah ----------
+// ---------- Gambar ulang saat lebar layar berubah ----------
 let rz = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(rz);
-  rz = requestAnimationFrame(() => { if (cur) gambar(cur); });
+  rz = requestAnimationFrame(() => {
+    const w = $("grafik").clientWidth;
+    if (w === lebarTerakhir) return;         // bilah alamat HP naik-turun saat scroll hanya mengubah tinggi
+    if (cur) { gambar(cur); kotor = true; }
+  });
 });
+
+// ---------- Hentikan gambar animasi saat kanvasnya tidak terlihat ----------
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver((d) => {
+    animTampak = d[d.length - 1].isIntersecting;
+    if (animTampak) kotor = true;
+  }).observe($("anim"));
+}
