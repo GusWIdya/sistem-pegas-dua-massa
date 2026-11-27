@@ -10,7 +10,7 @@ const T = String.raw;                       // untuk menulis LaTeX tanpa menggan
 // ---------- Format angka dan persamaan ----------
 function f(x) {
   if (Math.abs(x) < 1e-9) return "0";
-  return String(parseFloat(x.toPrecision(5)));
+  return String(parseFloat(x.toPrecision(4)));
 }
 const co = (x) => (Math.abs(x - 1) < 1e-9 ? "" : f(x) + T`\,`);   // koefisien, sembunyikan angka 1
 const arg = (w) => (Math.abs(w - 1) < 1e-9 ? "t" : f(w) + "t");
@@ -68,6 +68,22 @@ function selesaikan(k1, k2, u10, v10, u20, v20) {
 const step = (n, judul, isi, kelas) =>
   `<div class="step ${kelas || ""}"><div class="no">${n}</div><div class="isi"><h3>${judul}</h3>${isi}</div></div>`;
 
+// Susun jumlah suku; setiap baris maksimal `per` suku agar tidak melebar di layar kecil
+function sukuBaris(list, per) {
+  const t = [];
+  list.forEach(([c, fn]) => {
+    if (Math.abs(c) < 1e-9) return;
+    t.push({ neg: c < 0, s: co(Math.abs(c)) + fn });
+  });
+  if (!t.length) return "0";
+  let out = "";
+  t.forEach((x, i) => {
+    if (i > 0 && i % per === 0) out += T` \\ &\quad ` + (x.neg ? "- " : "+ ") + x.s;
+    else out += (i === 0 ? (x.neg ? "-" : "") : (x.neg ? " - " : " + ")) + x.s;
+  });
+  return out;
+}
+
 function tampilkan(k1, k2, u10, v10, u20, v20, R) {
   const { p, a, b, l1, l2, w1, w2 } = R;
   let h = "";
@@ -83,24 +99,24 @@ function tampilkan(k1, k2, u10, v10, u20, v20, R) {
 
   h += step(3, "Solusi umum",
     `<p>Misalkan r² = −λ. Persamaan karakteristiknya menjadi persamaan kuadrat dalam λ.</p>` +
-    eq(T`\lambda^2 - ${co(a)}\lambda + ${f(b)} = 0 \quad\Rightarrow\quad \lambda_{1,2} = \dfrac{(k_1+2k_2) \mp \sqrt{k_1^2+4k_2^2}}{2}`) +
-    eq(T`\lambda_1 = ${f(l1)},\quad \lambda_2 = ${f(l2)},\quad \omega_1 = ${f(w1)},\quad \omega_2 = ${f(w2)}`) +
-    eq(T`u_1(t) = A\cos ${arg(w1)} + B\sin ${arg(w1)} + C\cos ${arg(w2)} + E\sin ${arg(w2)}`));
+    eq(T`\begin{aligned} \lambda^2 - ${co(a)}\lambda + ${f(b)} &= 0 \\ \lambda_{1,2} &= \dfrac{(k_1+2k_2) \mp \sqrt{k_1^2+4k_2^2}}{2} \end{aligned}`) +
+    eq(T`\begin{aligned} \lambda_1 &= ${f(l1)}, & \lambda_2 &= ${f(l2)} \\ \omega_1 &= ${f(w1)}, & \omega_2 &= ${f(w2)} \end{aligned}`) +
+    eq(T`\begin{aligned} u_1(t) &= A\cos ${arg(w1)} + B\sin ${arg(w1)} \\ &\quad + C\cos ${arg(w2)} + E\sin ${arg(w2)} \end{aligned}`));
 
   h += step(4, "Kondisi awal",
-    eq(T`u_1(0) = ${f(u10)},\quad u_1'(0) = ${f(v10)},\quad u_2(0) = ${f(u20)},\quad u_2'(0) = ${f(v20)}`) +
+    eq(T`\begin{aligned} u_1(0) &= ${f(u10)}, & u_1'(0) &= ${f(v10)} \\ u_2(0) &= ${f(u20)}, & u_2'(0) &= ${f(v20)} \end{aligned}`) +
     `<p>Persamaan pertama memberi turunan tinggi di t = 0:</p>` +
-    eq(T`\begin{aligned} u_1''(0) &= -${f(p)}(${f(u10)}) + ${f(k2)}(${f(u20)}) = ${f(R.u1_2)} \\ u_1'''(0) &= -${f(p)}(${f(v10)}) + ${f(k2)}(${f(v20)}) = ${f(R.u1_3)} \end{aligned}`) +
+    eq(T`\begin{aligned} u_1''(0) &= -${f(p)}(${f(u10)}) + ${f(k2)}(${f(u20)}) \\ &= ${f(R.u1_2)} \\[6pt] u_1^{(3)}(0) &= -${f(p)}(${f(v10)}) + ${f(k2)}(${f(v20)}) \\ &= ${f(R.u1_3)} \end{aligned}`) +
     `<p>Empat syarat untuk u₁:</p>` +
     eq(T`\begin{aligned} A + C &= ${f(u10)} \\ -${co(l1)}A - ${co(l2)}C &= ${f(R.u1_2)} \\ ${co(w1)}B + ${co(w2)}E &= ${f(v10)} \\ -${co(w1 ** 3)}B - ${co(w2 ** 3)}E &= ${f(R.u1_3)} \end{aligned}`) +
-    eq(T`A = ${f(R.A)},\quad B = ${f(R.B)},\quad C = ${f(R.C)},\quad E = ${f(R.E)}`));
+    eq(T`\begin{aligned} A &= ${f(R.A)}, & B &= ${f(R.B)} \\ C &= ${f(R.C)}, & E &= ${f(R.E)} \end{aligned}`));
 
-  const u1s = suku([[R.A, T`\cos ` + arg(w1)], [R.B, T`\sin ` + arg(w1)], [R.C, T`\cos ` + arg(w2)], [R.E, T`\sin ` + arg(w2)]]);
-  const u2s = suku([
-    [R.r1 * R.A, T`\cos ` + arg(w1)], [R.r1 * R.B, T`\sin ` + arg(w1)],
-    [R.r2 * R.C, T`\cos ` + arg(w2)], [R.r2 * R.E, T`\sin ` + arg(w2)]]);
+  const C1 = T`\cos ` + arg(w1), S1 = T`\sin ` + arg(w1), C2 = T`\cos ` + arg(w2), S2 = T`\sin ` + arg(w2);
+  const u1s = sukuBaris([[R.A, C1], [R.B, S1], [R.C, C2], [R.E, S2]], 2);
+  const u2s = sukuBaris([[R.r1 * R.A, C1], [R.r1 * R.B, S1], [R.r2 * R.C, C2], [R.r2 * R.E, S2]], 2);
   h += step(5, "Solusi akhir",
-    eq(T`\begin{aligned} u_1(t) &= ${u1s} \\ u_2(t) &= ${u2s} \end{aligned}`), "hasil");
+    eq(T`\begin{aligned} u_1(t) &= ${u1s} \end{aligned}`) +
+    eq(T`\begin{aligned} u_2(t) &= ${u2s} \end{aligned}`), "hasil");
 
   const arah = (r) => (r > 0 ? "sefase, kedua massa bergerak searah" : "berlawanan fase, kedua massa bergerak berlawanan arah");
   h += step(6, "Ragam getaran",
@@ -269,10 +285,15 @@ document.querySelectorAll("[data-k]").forEach((b) =>
     hitung();
   })
 );
-document.querySelectorAll("[data-pre]").forEach((b) =>
+document.querySelectorAll("[data-ic]").forEach((b) =>
   b.addEventListener("click", () => {
-    const [a, c, d, e] = b.dataset.pre.split(",");
-    $("u10").value = a; $("v10").value = c; $("u20").value = d; $("v20").value = e;
+    const j = b.dataset.ic;
+    let v;
+    if (j === "m1") v = [1, 0, 0, 0];
+    else if (j === "mode1") v = [1, 0, cur.r1, 0];        // u2 = r·u1 → hanya mode 1 yang muncul
+    else if (j === "mode2") v = [1, 0, cur.r2, 0];
+    else { const r = () => Number((Math.random() * 2 - 1).toFixed(2)); v = [r(), r(), r(), r()]; }
+    ["u10", "v10", "u20", "v20"].forEach((id, i) => { $(id).value = f(v[i]); });
     hitung();
   })
 );
@@ -284,24 +305,19 @@ $("pp").addEventListener("click", function () {
 });
 $("ulang").addEventListener("click", ulangi);
 
-if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  jalan = false; $("pp").textContent = "Lanjut";
-}
-
 hitung();
 requestAnimationFrame(animasi);
 
-// ---------- Efek muncul saat di-scroll ----------
+// ---------- Efek muncul berulang saat di-scroll ----------
 (function () {
-  const bagian = document.querySelectorAll("main > section");
+  const bagian = document.querySelectorAll("main > header, main > section");
   bagian.forEach((s) => s.classList.add("reveal"));
   if (!("IntersectionObserver" in window)) { bagian.forEach((s) => s.classList.add("in")); return; }
   const io = new IntersectionObserver((daftar) => {
-    daftar.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { threshold: 0.1 });
+    daftar.forEach((e) => e.target.classList.toggle("in", e.isIntersecting));   // masuk: tampil, keluar: reset
+  }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
   bagian.forEach((s) => io.observe(s));
 })();
-
 
 // ---------- Kilau kaca mengikuti pointer ----------
 document.addEventListener("pointermove", (e) => {

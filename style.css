@@ -312,3 +312,60 @@ h2 { scroll-margin-top: calc(80px + env(safe-area-inset-top, 0px)); }
   .links a:hover { color: var(--muted); }
   .links a.on { color: var(--ink); }
 }
+
+
+/* =========================================================
+   Animasi berkelanjutan
+   ========================================================= */
+@property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 30%; }
+@property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
+
+header { animation: none; }                       /* ditangani efek muncul berulang */
+
+/* panel mengapung pelan seperti kaca di atas air */
+@keyframes apung { from { translate: 0 0; } to { translate: 0 -4px; } }
+main > section { animation: apung 7s ease-in-out infinite alternate; }
+main > section:nth-of-type(2) { animation-duration: 8.5s; animation-delay: -2s; }
+main > section:nth-of-type(3) { animation-duration: 6.5s; animation-delay: -4s; }
+main > section:nth-of-type(4) { animation-duration: 9s;   animation-delay: -1s; }
+@keyframes apung-kecil { from { translate: 0 0; } to { translate: 0 -3px; } }
+header .lead { animation: apung-kecil 8s ease-in-out infinite alternate; }
+
+/* layar sentuh tidak punya kursor: kilau bergerak sendiri */
+@keyframes kilau { from { --mx: 10%; --my: 0%; } to { --mx: 90%; --my: 100%; } }
+@media (hover: none) {
+  main > section { animation: apung 7s ease-in-out infinite alternate, kilau 11s ease-in-out infinite alternate; }
+  main > section:nth-of-type(2) { animation-duration: 8.5s, 13s; animation-delay: -2s, -3s; }
+  main > section:nth-of-type(3) { animation-duration: 6.5s, 10s; animation-delay: -4s, -6s; }
+  main > section:nth-of-type(4) { animation-duration: 9s, 14s;   animation-delay: -1s, -8s; }
+}
+
+/* tombol utama berdenyut halus */
+@keyframes denyut {
+  0%   { box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  70%  { box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 0 0 12px transparent; }
+  100% { box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 0 0 0 transparent; }
+}
+#pp { animation: denyut 2.6s ease-out infinite; }
+#pp:hover, #pp:active { animation: none; }
+
+
+/* =========================================================
+   Persamaan di ponsel: lebar penuh, huruf lebih kecil, tanpa geser
+   ========================================================= */
+@media (max-width: 600px) {
+  /* nomor dan judul sebaris, isi langkah memakai seluruh lebar panel */
+  .step { grid-template-columns: 28px 1fr; column-gap: 10px; row-gap: 2px; }
+  .isi { display: contents; }
+  .isi h3 { grid-column: 2; grid-row: 1; margin: 0; align-self: center; }
+  .no { grid-row: 1; grid-column: 1; }
+  .isi > :not(h3) { grid-column: 1 / -1; }
+
+  main > section { padding-left: 16px; padding-right: 16px; }
+  .eq { padding: 0 6px; margin: 6px 0; }
+  .eq .katex { font-size: .98em; }
+  .eq .katex-display { margin: .35em 0; }
+}
+@media (max-width: 380px) {
+  .eq .katex { font-size: .88em; }
+}
