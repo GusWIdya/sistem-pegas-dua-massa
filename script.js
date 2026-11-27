@@ -113,17 +113,23 @@ function tampilkan(k1, k2, u10, v10, u20, v20, R) {
 
 // ---------- Utilitas kanvas ----------
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function siapkan(cv, W, H) {                 // koordinat logis W×H, piksel asli 2×
+function siapkan(cv, H) {                    // ukuran kanvas mengikuti lebar tampilan, tajam di layar retina
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const W = cv.clientWidth || 600;
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  cv.style.height = H + "px";
   const ctx = cv.getContext("2d");
-  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  return ctx;
+  return { ctx, W, H };
 }
 
 // ---------- Grafik ----------
 function gambar(R) {
-  const W = 900, H = 320, pad = 44;
-  const ctx = siapkan($("grafik"), W, H);
+  const Hg = Math.round(Math.max(220, Math.min(320, ($("grafik").clientWidth || 600) * 0.5)));
+  const { ctx, W, H } = siapkan($("grafik"), Hg);
+  const pad = W < 480 ? 34 : 44;
 
   const Tmax = 3 * 2 * Math.PI / R.w1;       // tiga periode mode paling lambat
   const N = Math.min(8000, Math.max(600, Math.ceil(2 * Tmax * R.w2)));
@@ -184,12 +190,7 @@ function kotak(ctx, x, cy, label, warna) {
   if (ctx.roundRect) ctx.roundRect(x - w, cy - h / 2, w * 2, h, r); else ctx.rect(x - w, cy - h / 2, w * 2, h);
   ctx.fill();
   ctx.restore();
-  const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);   // kilau kaca
-  g.addColorStop(0, "rgba(255,255,255,.55)");
-  g.addColorStop(0.5, "rgba(255,255,255,.08)");
-  g.addColorStop(1, "rgba(255,255,255,.18)");
-  ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = "#fff";
   ctx.font = "600 17px -apple-system, Helvetica, Arial, sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -199,13 +200,13 @@ function kotak(ctx, x, cy, label, warna) {
 function animasi(now) {
   requestAnimationFrame(animasi);
   if (!cur) return;
-  const W = 900, H = 400;
-  const ctx = siapkan($("anim"), W, H);
+  const { ctx, W, H } = siapkan($("anim"), 400);
+  const sempit = W < 560;                    // layar kecil: model di kanan, angka di kiri atas
   const real = jalan ? tOff + (now - t0) / 1000 : tOff;
   const t = real * cur.rate;
   const sc = 40 / Math.max(cur.amp, 1e-6);   // simpangan terbesar = 40 px
   const u1 = cur.u1(t), u2 = cur.u2(t);
-  const x = W * 0.38, top = 24, b1 = 130, b2 = 280;
+  const x = W * (sempit ? 0.62 : 0.38), top = 24, b1 = 130, b2 = 280;
   const y1 = b1 + u1 * sc, y2 = b2 + u2 * sc;
 
   ctx.fillStyle = css("--ink");
@@ -224,10 +225,12 @@ function animasi(now) {
   ctx.fillText("k₁ = " + f(+$("k1").value), x + 34, (top + y1) / 2);
   ctx.fillText("k₂ = " + f(+$("k2").value), x + 34, (y1 + y2) / 2);
 
-  ctx.fillStyle = css("--ink"); ctx.font = "15px Helvetica, Arial, sans-serif"; ctx.textAlign = "right";
-  ctx.fillText("u₁ = " + f(u1), W - 12, 34);
-  ctx.fillText("u₂ = " + f(u2), W - 12, 60);
-  ctx.fillText("t = " + f(t), W - 12, 86);
+  ctx.fillStyle = css("--ink"); ctx.font = "500 15px -apple-system, Helvetica, Arial, sans-serif";
+  ctx.textAlign = sempit ? "left" : "right";
+  const ax = sempit ? 14 : W - 12;
+  ctx.fillText("u₁ = " + f(u1), ax, 34);
+  ctx.fillText("u₂ = " + f(u2), ax, 60);
+  ctx.fillText("t = " + f(t), ax, 86);
 }
 
 // ---------- Slider logaritmik (0,01 sampai 1000) ----------
@@ -311,3 +314,26 @@ document.addEventListener("pointermove", (e) => {
     el.style.setProperty("--my", (e.clientY - r.top) + "px");
   });
 }, { passive: true });
+
+
+// ---------- Tautan navigasi aktif ----------
+(function () {
+  const tautan = [...document.querySelectorAll(".nav .links a")];
+  if (!tautan.length || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((daftar) => {
+    daftar.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const id = e.target.getAttribute("aria-labelledby");
+      tautan.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll("main > section").forEach((sec) => io.observe(sec));
+})();
+
+
+// ---------- Gambar ulang saat ukuran layar berubah ----------
+let rz = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(rz);
+  rz = requestAnimationFrame(() => { if (cur) gambar(cur); });
+});
