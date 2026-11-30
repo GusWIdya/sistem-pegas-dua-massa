@@ -32,7 +32,7 @@ function bacaInput() {
    }
    p[nama] = x;
  }
- if (p.tAkhir / p.dt > 1000) throw new Error("Tabel terlalu panjang, perbesar Î”t.");
+ if (p.tAkhir / p.dt > 1000) throw new Error("Tabel terlalu panjang, perbesar Δt.");
  return p;
 }
 
@@ -71,10 +71,10 @@ const mn = (x) => `<mn>${x}</mn>`;
 const mo = (x) => `<mo>${x}</mo>`;
 const mi = (x) => `<mi>${x}</mi>`;
 const sub = (a, i) => `<msub><mi>${a}</mi><mn>${i}</mn></msub>`;
-const turunan = (i) => `<mrow>${sub("u", i)}<mo>â€³</mo></mrow>`;
+const turunan = (i) => `<mrow>${sub("u", i)}<mo>″</mo></mrow>`;
 const pangkat = (a, n) => `<msup><mi>${a}</mi><mn>${n}</mn></msup>`;
 const uT = (i) => sub("u", i) + `<mrow><mo>(</mo><mi>t</mi><mo>)</mo></mrow>`;
-const minus = '<mo form="prefix">âˆ’</mo>';
+const minus = '<mo form="prefix">−</mo>';
 const nilai = (x) => (Number(angka(x)) < 0 ? minus : "") + mn(angka(Math.abs(x)));
 const kurung = (isi) => `<mrow>${mo("(")}${isi}${mo(")")}</mrow>`;
 const ringkas = (x) => String(Number(angka(x)));            // 5.0000 ditulis 5
@@ -88,7 +88,7 @@ function rumusSolusi(i, c1, s1, c2, s2, s) {
    .filter(([koef]) => Number(angka(koef)) !== 0);
  if (daftar.length === 0) return rumus(uT(i) + mo("=") + mn(0));
  const suku = daftar.map(([koef, fungsi, w], n) => {
-   const tanda = n > 0 ? mo(koef < 0 ? "âˆ’" : "+") : koef < 0 ? minus : "";
+   const tanda = n > 0 ? mo(koef < 0 ? "−" : "+") : koef < 0 ? minus : "";
    return tanda + mn(angka(Math.abs(koef))) + '<mspace width="0.15em"/>' + mi(fungsi) + kurung(mn(angka(w)) + mi("t"));
  });
  // dua suku per baris
@@ -99,18 +99,18 @@ function rumusSolusi(i, c1, s1, c2, s2, s) {
 
 function tampilkanHasil(s) {
  const gerak1 = koefisien(s.m1) + turunan(1) + mo("+") + koefisien(s.k1 + s.k2) + sub("u", 1) +
-                mo("âˆ’") + koefisien(s.k2) + sub("u", 2) + mo("=") + mn(0);
- const gerak2 = koefisien(s.m2) + turunan(2) + mo("âˆ’") + koefisien(s.k2) + sub("u", 1) +
+                mo("−") + koefisien(s.k2) + sub("u", 2) + mo("=") + mn(0);
+ const gerak2 = koefisien(s.m2) + turunan(2) + mo("−") + koefisien(s.k2) + sub("u", 1) +
                 mo("+") + koefisien(s.k2) + sub("u", 2) + mo("=") + mn(0);
  const karakteristik = koefisien(s.m1 * s.m2) + pangkat("r", 4) + mo("+") + koefisien(s.B) +
                        pangkat("r", 2) + mo("+") + mn(ringkas(s.k1 * s.k2)) + mo("=") + mn(0);
  const pasangan = (a, b) => rumus(a + '<mspace width="1.5em"/>' + b);
  const sama = (kiri, x) => kiri + mo("=") + nilai(x);
  const periode = (i, w) => sub("T", i) + mo("=") +
-   `<mfrac><mrow><mn>2</mn><mi>Ï€</mi></mrow>${sub("Ï‰", i)}</mfrac>` + mo("=") + mn(angka(2 * Math.PI / w));
+   `<mfrac><mrow><mn>2</mn><mi>π</mi></mrow>${sub("ω", i)}</mfrac>` + mo("=") + mn(angka(2 * Math.PI / w));
  const rasio = (i, r) => sub("r", i) + mo("=") +
-   `<mfrac><mrow>${sub("k", 1)}${mo("+")}${sub("k", 2)}${mo("âˆ’")}${sub("m", 1)}` +
-   `<msubsup><mi>Ï‰</mi><mn>${i}</mn><mn>2</mn></msubsup></mrow>${sub("k", 2)}</mfrac>` + mo("=") + nilai(r);
+   `<mfrac><mrow>${sub("k", 1)}${mo("+")}${sub("k", 2)}${mo("−")}${sub("m", 1)}` +
+   `<msubsup><mi>ω</mi><mn>${i}</mn><mn>2</mn></msubsup></mrow>${sub("k", 2)}</mfrac>` + mo("=") + nilai(r);
 
  ambil("hasil").innerHTML = [
    judul("Persamaan gerak"),
@@ -118,10 +118,10 @@ function tampilkanHasil(s) {
    rumus(gerak2),
    judul("Persamaan karakteristik"),
    rumus(karakteristik),
-   rumus(mi("r") + mo("=") + '<mo form="prefix">Â±</mo>' + mn(angka(s.w1)) + mi("i") + mo(",") +
-         '<mspace width="1em"/>' + mi("r") + mo("=") + '<mo form="prefix">Â±</mo>' + mn(angka(s.w2)) + mi("i")),
+   rumus(mi("r") + mo("=") + '<mo form="prefix">±</mo>' + mn(angka(s.w1)) + mi("i") + mo(",") +
+         '<mspace width="1em"/>' + mi("r") + mo("=") + '<mo form="prefix">±</mo>' + mn(angka(s.w2)) + mi("i")),
    judul("Frekuensi dan periode"),
-   pasangan(sama(sub("Ï‰", 1), s.w1), sama(sub("Ï‰", 2), s.w2)),
+   pasangan(sama(sub("ω", 1), s.w1), sama(sub("ω", 2), s.w2)),
    pasangan(periode(1, s.w1), periode(2, s.w2)),
    judul("Rasio amplitudo"),
    rumus(rasio(1, s.r1)),
