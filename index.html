@@ -1,90 +1,91 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sistem pegas dan dua massa</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-  <script defer src="script.js"></script>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Simulasi Sistem Dua Massa dan Dua Pegas</title>
+ <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<nav class="nav" aria-label="Navigasi halaman">
-  <div class="nav-in">
-    <span class="brand">Pegas–Massa</span>
-    <div class="links">
-      <a href="#h-param">Parameter</a>
-      <a href="#h-model">Model</a>
-      <a href="#h-grafik">Grafik</a>
-      <a href="#h-langkah">Penyelesaian</a>
-    </div>
-  </div>
-</nav>
-<main>
-  <header>
-    <h1>Pegas dan dua massa</h1>
-    <p class="lead">Ubah kekakuan pegas dan kondisi awal, lalu amati gerakan kedua massa serta penyelesaiannya langkah demi langkah. Massa m₁ = m₂ = 1, seperti pada soal.</p>
-  </header>
+ <header>
+   <h1>Simulasi Sistem Dua Massa dan Dua Pegas</h1>
+   <p>Persamaan Diferensial Biasa: tanpa redaman, parameter dapat diubah</p>
+ </header>
 
-  <section aria-labelledby="h-param">
-    <h2 id="h-param">Parameter</h2>
+ <main>
+   <section class="kartu">
+     <h2>Parameter</h2>
+     <div class="tombol">
+       <button type="button" data-kasus="0">Kasus 1</button>
+       <button type="button" data-kasus="1">Kasus 2</button>
+       <button type="button" data-kasus="2">Kasus 3</button>
+       <button type="button" data-kasus="3">Kasus 4</button>
+     </div>
+     <form id="form">
+       <label>Massa m₁ <input id="m1" value="1"></label>
+       <label>Massa m₂ <input id="m2" value="1"></label>
+       <label>Konstanta pegas k₁ <input id="k1" value="3"></label>
+       <label>Konstanta pegas k₂ <input id="k2" value="2"></label>
+       <label>Posisi awal u₁(0) <input id="u10" value="1"></label>
+       <label>Posisi awal u₂(0) <input id="u20" value="0"></label>
+       <label>Kecepatan awal u₁'(0) <input id="v10" value="0"></label>
+       <label>Kecepatan awal u₂'(0) <input id="v20" value="0"></label>
+       <label>Waktu akhir t <input id="tAkhir" value="5"></label>
+       <label>Selang waktu Δt <input id="dt" value="0.5"></label>
+       <button type="submit" class="utama">Hitung</button>
+       <p id="pesan" role="alert"></p>
+     </form>
+   </section>
 
-    <div class="slide">
-      <label for="k1">k₁</label>
-      <input type="range" id="k1r" min="0" max="100" step="0.1" aria-label="Slider k1">
-      <input type="number" id="k1" value="2" step="any" min="0.0001">
-    </div>
-    <div class="slide">
-      <label for="k2">k₂</label>
-      <input type="range" id="k2r" min="0" max="100" step="0.1" aria-label="Slider k2">
-      <input type="number" id="k2" value="1" step="any" min="0.0001">
-    </div>
-    <p class="hint">Slider memakai skala logaritmik dari 0,01 sampai 1000. Untuk nilai di luar rentang itu, ketik langsung di kolom angka.</p>
+   <section class="kartu">
+     <h2>Ilustrasi Pegas</h2>
+     <svg id="gambar" viewBox="0 0 300 480" aria-label="Animasi sistem pegas">
+       <rect x="50" y="6" width="200" height="14" class="atap"/>
+       <line x1="40" y1="180" x2="260" y2="180" class="setimbang"/>
+       <line x1="40" y1="370" x2="260" y2="370" class="setimbang"/>
+       <polyline id="pegas1" class="pegas"/>
+       <polyline id="pegas2" class="pegas"/>
+       <g id="massa1"><rect x="110" y="-25" width="80" height="50" rx="6" class="m1"/><text x="150" y="5">m₁</text></g>
+       <g id="massa2"><rect x="110" y="-25" width="80" height="50" rx="6" class="m2"/><text x="150" y="5">m₂</text></g>
+       <text x="215" y="90" class="ket">k₁</text>
+       <text x="215" y="280" class="ket">k₂</text>
+     </svg>
+     <p id="status"></p>
+     <div class="tombol">
+       <button type="button" id="main" class="utama">Jalankan</button>
+       <button type="button" id="ulang">Ulang</button>
+       <select id="laju" aria-label="Kecepatan animasi">
+         <option value="0.25">0.25×</option>
+         <option value="0.5">0.5×</option>
+         <option value="1" selected>1×</option>
+         <option value="2">2×</option>
+       </select>
+     </div>
+     <p class="kecil">Garis putus-putus adalah posisi setimbang. Arah ke bawah bernilai positif.</p>
+   </section>
 
-    <div class="chips" aria-label="Contoh nilai k">
-      <button data-k="1,1">k₁ = k₂</button>
-      <button data-k="100,1">k₁ ≫ k₂</button>
-      <button data-k="1,100">k₁ ≪ k₂</button>
-    </div>
+   <section class="kartu">
+     <h2>Hasil Perhitungan</h2>
+     <div id="hasil"></div>
+   </section>
 
-    <div class="ic">
-      <label>u₁(0) <input type="number" id="u10" value="1" step="any"></label>
-      <label>u₁′(0) <input type="number" id="v10" value="0" step="any"></label>
-      <label>u₂(0) <input type="number" id="u20" value="0" step="any"></label>
-      <label>u₂′(0) <input type="number" id="v20" value="0" step="any"></label>
-    </div>
-    <div class="chips" aria-label="Contoh kondisi awal">
-      <button data-ic="m1">Hanya m₁ ditarik</button>
-      <button data-ic="mode1">Hanya mode 1</button>
-      <button data-ic="mode2">Hanya mode 2</button>
-      <button data-ic="acak">Acak</button>
-    </div>
-    <p class="err" id="err" role="alert"></p>
-  </section>
+   <section class="kartu lebar">
+     <h2>Grafik Simpangan</h2>
+     <p class="legenda"><span class="w1">u₁(t)</span> <span class="w2">u₂(t)</span></p>
+     <canvas id="grafik" width="1000" height="320"></canvas>
+   </section>
 
-  <section aria-labelledby="h-model">
-    <h2 id="h-model">Model interaktif</h2>
-    <canvas id="anim" width="1800" height="800" role="img" aria-label="Animasi dua massa pada dua pegas"></canvas>
-    <div class="chips">
-      <button id="pp">Jeda</button>
-      <button id="ulang">Ulangi dari awal</button>
-    </div>
-    <p class="hint">Arah turun adalah positif. Tebal garis pegas mengikuti nilai k. Kecepatan animasi disesuaikan otomatis agar gerakan tetap terlihat, sedangkan angka t adalah waktu model.</p>
-  </section>
+   <section class="kartu lebar">
+     <h2>Tabel Simpangan</h2>
+     <div class="gulir">
+       <table>
+         <thead><tr><th>t</th><th>u₁(t)</th><th>u₂(t)</th></tr></thead>
+         <tbody id="isi"></tbody>
+       </table>
+     </div>
+   </section>
+ </main>
 
-  <section aria-labelledby="h-grafik">
-    <h2 id="h-grafik">Grafik simpangan</h2>
-    <canvas id="grafik" width="1800" height="640" role="img" aria-label="Grafik u1 dan u2 terhadap waktu"></canvas>
-    <p class="key"><i class="s a"></i>u₁(t) <i class="s b"></i>u₂(t)</p>
-  </section>
-
-  <section aria-labelledby="h-langkah">
-    <h2 id="h-langkah">Penyelesaian</h2>
-    <div id="steps"></div>
-  </section>
-</main>
+ <script src="script.js"></script>
 </body>
 </html>
