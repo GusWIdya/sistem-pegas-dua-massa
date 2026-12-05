@@ -1,3 +1,4 @@
+
 // Sistem dua massa dan dua pegas (tanpa redaman)
 //   m1 u1'' + (k1 + k2) u1 - k2 u2 = 0
 //   m2 u2'' - k2 u1 + k2 u2 = 0
@@ -127,11 +128,11 @@ function tampilkanHasil(s) {
    rumus(rasio(1, s.r1)),
    rumus(rasio(2, s.r2)),
    judul("Konstanta dari kondisi awal"),
-   pasangan(sama(sub("A", 1), s.A1), sama(sub("B", 1), s.B1)),
-   pasangan(sama(sub("A", 2), s.A2), sama(sub("B", 2), s.B2)),
+   pasangan(sama(sub("c", 1), s.c1), sama(sub("c", 2), s.c2)),
+   pasangan(sama(sub("c", 3), s.c3), sama(sub("c", 4), s.c4)),
    judul("Solusi khusus"),
-   rumusSolusi(1, s.A1, s.B1, s.A2, s.B2, s),
-   rumusSolusi(2, s.r1 * s.A1, s.r1 * s.B1, s.r2 * s.A2, s.r2 * s.B2, s),
+   rumusSolusi(1, s.c1, s.c2, s.c3, s.c4, s),
+   rumusSolusi(2, s.r1 * s.c1, s.r1 * s.c2, s.r2 * s.c3, s.r2 * s.c4, s),
  ].join("");
 }
 
@@ -162,7 +163,7 @@ function bentukPegas(atas, bawah) {
 function gambarPegas() {
  const [u1, u2] = posisi(solusi, waktu);
  // simpangan terbesar yang mungkin, untuk mengatur skala gambar
- const a = Math.hypot(solusi.A1, solusi.B1), b = Math.hypot(solusi.A2, solusi.B2);
+ const a = Math.hypot(solusi.c1, solusi.c2), b = Math.hypot(solusi.c3, solusi.c4);
  const maks = Math.max(a + b, Math.abs(solusi.r1) * a + Math.abs(solusi.r2) * b, 1);
  const skala = 60 / maks;
  const y1 = 180 + skala * u1;
