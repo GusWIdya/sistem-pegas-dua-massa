@@ -46,17 +46,17 @@ function selesaikan(p) {
  const w1 = Math.sqrt(lam1), w2 = Math.sqrt(lam2);   // frekuensi alami
  const r1 = (k1 + k2 - m1 * lam1) / k2;              // rasio amplitudo u2/u1
  const r2 = (k1 + k2 - m1 * lam2) / k2;
- const A1 = (u20 - r2 * u10) / (r1 - r2);            // konstanta dari kondisi awal
- const A2 = (r1 * u10 - u20) / (r1 - r2);
- const B1 = (v20 - r2 * v10) / (w1 * (r1 - r2));
- const B2 = (r1 * v10 - v20) / (w2 * (r1 - r2));
- return { ...p, B, w1, w2, r1, r2, A1, A2, B1, B2 };
+ const c1 = (u20 - r2 * u10) / (r1 - r2);            // konstanta dari kondisi awal
+ const c3 = (r1 * u10 - u20) / (r1 - r2);
+ const c2 = (v20 - r2 * v10) / (w1 * (r1 - r2));
+ const c4 = (r1 * v10 - v20) / (w2 * (r1 - r2));
+ return { ...p, B, w1, w2, r1, r2, c1, c3, c2, c4 };
 }
 
 // 3. Menghitung u1(t) dan u2(t)
 function posisi(s, t) {
- const a = s.A1 * Math.cos(s.w1 * t) + s.B1 * Math.sin(s.w1 * t);
- const b = s.A2 * Math.cos(s.w2 * t) + s.B2 * Math.sin(s.w2 * t);
+ const a = s.c1 * Math.cos(s.w1 * t) + s.c2 * Math.sin(s.w1 * t);
+ const b = s.c3 * Math.cos(s.w2 * t) + s.c4 * Math.sin(s.w2 * t);
  return [a + b, s.r1 * a + s.r2 * b];
 }
 
